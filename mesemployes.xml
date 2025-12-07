@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<employe>
+    <nss>1234567890123</nss>
+    <nom>Dupont</nom>
+    <prenom>Jean</prenom>
+    <adresse>
+        <Num>10</Num>
+        <Rue>Rue de la Paix</Rue>
+        <Ville>Paris</Ville>
+        <CodeP>75000</CodeP>
+    </adresse>
+</employe>

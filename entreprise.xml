@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<entreprise>
+    <name>Tech Corp</name>
+    <employes id="1">
+        <name>Alice</name>
+        <Salary>50000</Salary>
+        <bio>Developer</bio>
+        <joinDate>2025-12-07T20:06:21.3524809+01:00</joinDate>
+    </employes>
+    <employes id="2">
+        <name>Bob</name>
+        <Salary>60000</Salary>
+        <bio>Manager</bio>
+        <joinDate>2024-12-07T20:06:21.3550947+01:00</joinDate>
+    </employes>
+</entreprise>
