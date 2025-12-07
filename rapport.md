@@ -7,44 +7,48 @@
 
 ## Partie 1 - Préparation de l’environnement
 
-L'installation de Jakarta XML Binding (JAXB) a été réalisée. 
-La commande `xjc -version` a été exécutée pour valider l'installation.
-
+J'ai installé Jakarta XML Binding (JAXB) et configuré le PATH.
+Voici le résultat de la commande `xjc -version` :
 
 ![alt text](image.png)
+
 ---
 
 ## Partie 2 - Génération de classes Java à partir d’un schéma XML
 
-### 1-5. Analyse et Génération
-Le fichier `sources/employes.xsd` a été analysé. La commande suivante a été utilisée pour générer les classes :
+### Questions 1 à 5
+J'ai analysé le fichier `sources/employes.xsd`.
+Pour générer les classes, j'ai lancé la commande :
 ```bash
 xjc -p tpjaxb -d tpjaxb-generated sources/employes.xsd
 ```
 
-### 6. Personnalisation des bindings
-Pour renommer la classe `EmployeType` en `MesEmployes`, j'ai modifié le fichier `sources/employes.xsd` en ajoutant les annotations JAXB suivantes :
+**Classes générées :**
+*   **`EmployeType.java`** : Classe représentant un employé (nss, nom, prenom, adresse).
+*   **`AdresseType.java`** : Classe représentant l'adresse.
+*   **`ObjectFactory.java`** : Fabrique pour créer les instances.
 
-**Extrait de `employes.xsd` :**
+**Bindings :**
+Par défaut, JAXB transforme les types complexes du XSD en classes Java et les types simples en types Java (String, int). Les noms reprennent ceux du schéma.
+
+### Question 6 (Personnalisation)
+Pour renommer `EmployeType` en `MesEmployes`, j'ai ajouté ceci dans le fichier XSD :
 ```xml
-<xsd:complexType name="employeType">
-    <xsd:annotation>
-      <xsd:appinfo>
-        <jxb:class name="MesEmployes">
-          <jxb:javadoc>Classe générée par des mappings personnalisés</jxb:javadoc>
-        </jxb:class>
-      </xsd:appinfo>
-    </xsd:annotation>
-    <!-- ... suite du schéma ... -->
-</xsd:complexType>
+<xsd:annotation>
+  <xsd:appinfo>
+    <jxb:class name="MesEmployes">
+      <jxb:javadoc>Classe générée par des mappings personnalisés</jxb:javadoc>
+    </jxb:class>
+  </xsd:appinfo>
+</xsd:annotation>
 ```
 
-### 7-9. Sérialisation et Désérialisation (Programme Java)
-Un programme `Main.java` a été implémenté pour tester la création, la sérialisation (écriture XML) et la désérialisation (lecture XML).
+### Questions 7 à 9 (Programme Java)
+J'ai écrit le programme `Main.java` pour tester la création, la sérialisation (XML) et la désérialisation.
 
-**Code source : `src/Main.java`**
+**Code `src/Main.java` :**
 ```java
-package tpexo2; // (ou default package selon compilation)
+package tpexo2;
 
 import tpjaxb.MesEmployes;
 import tpjaxb.AdresseType;
@@ -59,16 +63,12 @@ import java.io.File;
 public class Main {
     public static void main(String[] args) {
         try {
-            // Création de l'objet
+            // Création instances... (voir code source complet)
             ObjectFactory factory = new ObjectFactory();
             MesEmployes employe = factory.createMesEmployes();
             employe.setNom("Dupont");
-            employe.setPrenom("Jean");
-            employe.setNss("1234567890123");
-            
-            // ... (setup adresse) ...
+            // ...
 
-            // Sérialisation
             JAXBContext context = JAXBContext.newInstance("tpjaxb");
             Marshaller marshaller = context.createMarshaller();
             marshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, Boolean.TRUE);
@@ -76,47 +76,49 @@ public class Main {
             System.out.println("Resultat XML :");
             JAXBElement<MesEmployes> element = factory.createEmploye(employe);
             marshaller.marshal(element, System.out);
-            marshaller.marshal(element, new File("mesemployes.xml"));
-
-            // Désérialisation de mesemployes2.xml
+            
+            // Désérialisation mesemployes2.xml
             Unmarshaller unmarshaller = context.createUnmarshaller();
             JAXBElement<MesEmployes> root = unmarshaller.unmarshal(new StreamSource(new File("mesemployes2.xml")), MesEmployes.class);
             System.out.println("Employe lu par type: " + root.getValue().getNom());
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        } catch (Exception e) { e.printStackTrace(); }
     }
 }
 ```
 
+Voici l'exécution :
+
 ![alt text](image-1.png)
 
-### 11-13. Analyse `myTest.xsd` et Personnalisation
-Pour forcer le type `int` sur `ZipCodeType2`, j'ai ajouté l'annotation `<jxb:javaType>` :
+### Question 11 (Analyse myTest.xsd)
+*   **Types :** `ZipCodeType` (int custom), `ZipCodeType2` (int restreint), `personinfo`, `fullpersoninfo`.
+*   **Mapping :** `personinfo` devient `Personinfo`, `fullpersoninfo` hérite de `Personinfo`.
+*   **Personnalisations :** 
+    *   `firstname` -> `myfirstname` (avec méthode isSet).
+    *   `lastname` -> `mylastname` (sans méthode isSet).
+    *   `ZipCodeType` -> forcé en `int` via `MyDatatypeConverter`.
 
-**Extrait de `myTest.xsd` modifié :**
+### Questions 12 et 13
+Pour que `ZipCodeType2` soit généré en `int` au lieu de `BigInteger`, j'ai ajouté l'annotation :
 ```xml
-<xsd:simpleType name="ZipCodeType2">
-   <xsd:annotation>
-      <xsd:appinfo>
-         <jxb:javaType name="int" />
-      </xsd:appinfo>
-   </xsd:annotation>
-   <xsd:restriction base="xsd:integer">
-    <!-- ... -->
-  </xsd:restriction>
-</xsd:simpleType>
+<jxb:javaType name="int" />
 ```
-Cela a permis de générer le champ `zip2` en tant que `int` (primitif) dans la classe `Fullpersoninfo.java`.
+Le résultat dans `Fullpersoninfo.java` montre bien un champ de type `int`.
 
 ---
 
 ## Partie 3 - Génération de schéma XML à partir de classes Java
 
-J'ai annoté la classe `Customer.java` pour contrôler la génération du schéma. Voici la classe finale utilisée pour générer le schéma ordonné :
+J'ai travaillé sur la classe `Customer.java` étape par étape.
 
-**Code source : `src/test/Customer.java`**
+1.  **Question 3 :** Avec `@XmlRootElement`, le champ `hobbies` (privé) n'était pas dans le schéma.
+2.  **Question 4 :** Avec `@XmlAccessorType(XmlAccessType.FIELD)`, tous les champs apparaissent, y compris `hobbies`.
+3.  **Question 5 :** Avec `PROPERTY`, `hobbies` disparaît car il n'a pas de getter/setter.
+4.  **Questions 6-7 :** L'annotation `@XmlTransient` sur le champ `id` ne fonctionne qu'en mode `FIELD`. En mode `PROPERTY`, elle est ignorée sur le champ.
+5.  **Question 8 :** J'ai utilisé `@XmlElement(name="MyId")` pour renommer `id` et `@XmlAttribute` pour passer `name` en attribut.
+6.  **Question 9 :** Pour ordonner les éléments avec `@XmlType(propOrder=...)`, j'ai dû enlever l'annotation `@XmlAttribute` de `name` car on ne peut pas ordonner un attribut dans une séquence d'éléments.
+
+**Code final `Customer.java` :**
 ```java
 package test;
 
@@ -127,77 +129,48 @@ import java.util.*;
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(propOrder={"id", "age", "name", "hobbies", "rank"})
 public class Customer {
-
-    String name;
+    
+    String name; // Repassé en élément pour le propOrder
     int age;
     
     @XmlElement(name="MyId")
     int id;
     
     private int rank;
-    
-    // Le champ hobbies est pris en compte grâce à XmlAccessorType.FIELD
     private List<String> hobbies;
-
-    // Getters et Setters...
+    // ...
 }
-```
-
-**Schéma généré (`schema1.xsd`) :**
-```xml
-<xs:complexType name="customer">
-    <xs:sequence>
-      <xs:element name="MyId" type="xs:int"/>
-      <xs:element name="age" type="xs:int"/>
-      <xs:element name="name" type="xs:string" minOccurs="0"/>
-      <xs:element name="hobbies" type="xs:string" nillable="true" minOccurs="0" maxOccurs="unbounded"/>
-      <xs:element name="rank" type="xs:int"/>
-    </xs:sequence>
-</xs:complexType>
 ```
 
 ---
 
 ## Partie 4 – Personnalisation des types de données : adaptateur pour le type date
 
-### Analyse du modèle
-La classe `Employe` utilise un adaptateur pour gérer le type `ZonedDateTime`.
+### Analyse (Questions 2 à 6)
+**Classe Employe :**
+*   Propriétés : `id` (int, attribut), `name`, `Salary`, `bio`, `joinDate`.
+*   Annotation `@XmlJavaTypeAdapter(TimeZoneAdaptor.class)` sur `joinDate`.
 
-**Extrait de `Employe.java` :**
-```java
-@XmlRootElement
-@XmlAccessorType(XmlAccessType.FIELD)
-public class Employe {
-  // ...
-  @XmlJavaTypeAdapter(TimeZoneAdaptor.class)
-  ZonedDateTime joinDate;
-  // ...
-}
-```
+**Classe Entreprise :**
+*   Propriétés : `name`, `list` (renommée en `employes`).
 
-Si l'on n'utilise pas d'adaptateur, JAXB ne sait pas comment sérialiser `ZonedDateTime` par défaut ou pourrait le faire de manière incorrecte. L'adaptateur permet de définir manuellement la conversion String <-> Objet.
+**Gestion de la date :**
+La propriété `joinDate` est un `ZonedDateTime`. JAXB ne sait pas le convertir tout seul.
+L'adaptateur `TimeZoneAdaptor` sert à le transformer en `String` (format ISO-8601) pour le XML et inversement.
 
-**Code de l'adaptateur : `src/tpexo3/adapter/TimeZoneAdaptor.java`**
+**Code de l'adaptateur :**
 ```java
 public class TimeZoneAdaptor extends XmlAdapter<String, ZonedDateTime> {
     DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
-
-    @Override
-    public ZonedDateTime unmarshal(String v) throws Exception {
-        return ZonedDateTime.parse(v, dateTimeFormatter);
-    }
-
-    @Override
-    public String marshal(ZonedDateTime v) throws Exception {
-       return dateTimeFormatter.format(v);
-    }
+    public ZonedDateTime unmarshal(String v) { return ZonedDateTime.parse(v, dateTimeFormatter); }
+    public String marshal(ZonedDateTime v) { return dateTimeFormatter.format(v); }
 }
 ```
 
-### Programme de Transfert
-J'ai écrit le programme `Transfert.java` pour générer un fichier XML contenant une entreprise et des employés.
+### Programme Transfert (Questions 7-8)
+J'ai écrit le programme pour générer le fichier XML final.
 
-**Code source : `src/tpexo3/Transfert.java`**
+**Code `src/tpexo3/Transfert.java` :**
 ```java
 package tpexo3;
 
@@ -217,7 +190,7 @@ public class Transfert {
             Employe emp1 = new Employe();
             emp1.setName("Alice");
             emp1.setJoinDate(ZonedDateTime.now());
-            // ... (setup autres employés) ...
+            // ...
             
             ArrayList<Employe> list = new ArrayList<>();
             list.add(emp1);
@@ -232,5 +205,7 @@ public class Transfert {
     }
 }
 ```
+
+**Résultat :**
 
 ![alt text](image-2.png)
